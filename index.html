@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="UTF-8" /><meta name="author" content="vbqu" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'"
+  />
+  <title>SheetLoop · vbqu</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --base: #131217;
+      --card: #1d1b24;
+      --line: #393640;
+      --lilac: #c7aeff;
+      --muted: #b0aabf;
+    }
+    body {
+      margin: 0;
+      background: var(--base);
+      color: #faf8ff;
+      font:
+        15px/1.5 system-ui,
+        sans-serif;
+    }
+    main {
+      width: min(1100px, 93%);
+      margin: auto;
+    }
+    header,
+    .row,
+    footer,
+    .pair {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header {
+      margin: 26px 0 34px;
+    }
+    header b {
+      font-size: 23px;
+      letter-spacing: -1px;
+    }
+    .logo {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      background: var(--lilac);
+      border-radius: 11px;
+      color: #181322;
+      font: bold 29px monospace;
+    }
+    .push {
+      margin-left: auto;
+    }
+    small,
+    footer,
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+    }
+    button,
+    input,
+    select {
+      font: inherit;
+      color: inherit;
+      background: #26232e;
+      border: 1px solid #474250;
+      padding: 10px 14px;
+      border-radius: 9px;
+      min-width: 0;
+    }
+    button,
+    select {
+      cursor: pointer;
+    }
+    button:hover {
+      background: #383345;
+    }
+    button:disabled {
+      opacity: 0.55;
+    }
+    input,
+    select {
+      width: 100%;
+      margin-top: 7px;
+    }
+    input[type="range"] {
+      accent-color: var(--lilac);
+      padding: 0;
+      cursor: pointer;
+    }
+    .primary {
+      background: var(--lilac);
+      color: #211631;
+      font-weight: 700;
+      border-color: transparent;
+    }
+    .primary:hover {
+      background: #dbcaff;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 315px;
+      gap: 20px;
+    }
+    .panel,
+    aside {
+      border-radius: 17px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      overflow: hidden;
+    }
+    .stage {
+      display: grid;
+      place-items: center;
+      position: relative;
+      min-height: 360px;
+      background: repeating-conic-gradient(#282432 0 25%, #24212d 0 50%) 0/36px
+        36px;
+    }
+    .stage span {
+      position: absolute;
+      top: 15px;
+      left: 15px;
+      font: 12px monospace;
+      color: #e3daf8;
+      background: #18161ede;
+      border-radius: 7px;
+      padding: 8px;
+    }
+    canvas {
+      image-rendering: pixelated;
+    }
+    #screen {
+      max-height: 335px;
+      max-width: 96%;
+      width: 335px;
+      object-fit: contain;
+    }
+    .player {
+      padding: 16px;
+      flex-wrap: wrap;
+    }
+    .player input {
+      flex: 1;
+      margin: 0;
+    }
+    #frame {
+      font: 14px monospace;
+      color: #ddcafa;
+    }
+    #toggle {
+      width: 87px;
+    }
+    aside {
+      padding: 22px;
+    }
+    h1,
+    h2 {
+      margin: 0;
+      letter-spacing: -0.7px;
+      font-size: 21px;
+    }
+    h2 {
+      font-size: 16px;
+    }
+    aside label {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      font-weight: 550;
+      color: #dfdbe8;
+    }
+    aside input,
+    aside select {
+      font-weight: 400;
+      font-size: 15px;
+    }
+    .pair,
+    aside > label {
+      margin-top: 16px;
+    }
+    aside .primary {
+      width: 100%;
+      margin-top: 20px;
+    }
+    #fpsLabel {
+      float: right;
+      color: var(--lilac);
+    }
+    #status {
+      margin-top: 10px;
+      color: #e9defe;
+      font-size: 13px;
+      overflow-wrap: anywhere;
+    }
+    .strip {
+      margin: 20px 0;
+      padding: 17px 18px;
+    }
+    #frames {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      margin-top: 12px;
+      padding-bottom: 5px;
+    }
+    #frames button {
+      position: relative;
+      flex: none;
+      width: 84px;
+      height: 84px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 2px solid transparent;
+    }
+    #frames button.on {
+      border-color: var(--lilac);
+      background: #352c44;
+    }
+    #frames canvas {
+      width: 72px;
+      height: 72px;
+      object-fit: contain;
+    }
+    footer {
+      padding-bottom: 18px;
+      flex-wrap: wrap;
+    }
+    #name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 60%;
+    }
+    .over .stage {
+      box-shadow: inset 0 0 0 4px var(--lilac);
+    }
+    :focus-visible {
+      outline: 2px solid #fcb264;
+    }
+    @media (max-width: 780px) {
+      .grid {
+        grid-template-columns: 100%;
+      }
+      header {
+        gap: 7px;
+        margin: 17px 0;
+      }
+      header small {
+        display: none;
+      }
+      header b {
+        font-size: 19px;
+      }
+      header button {
+        padding: 8px;
+        font-size: 13px;
+      }
+      .stage {
+        min-height: 270px;
+      }
+      #screen {
+        max-height: 260px;
+      }
+      aside {
+        padding: 16px;
+      }
+      .logo {
+        width: 29px;
+        height: 29px;
+        font-size: 21px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <span class="logo">↻</span><b>SheetLoop</b><small>by vbqu</small>
+      <button class="push" id="demo">Demo</button
+      ><button id="open" class="primary">Open sheet</button
+      ><input
+        id="file"
+        type="file"
+        accept="image/png,image/webp,image/jpeg"
+        hidden
+      />
+    </header>
+    <div class="grid">
+      <div>
+        <section class="panel">
+          <div class="stage">
+            <span id="dims"></span
+            ><canvas id="screen" aria-label="Animated frame preview"></canvas>
+          </div>
+          <div class="row player">
+            <button id="toggle">Pause</button
+            ><input
+              aria-label="Current frame"
+              type="range"
+              min="0"
+              max="7"
+              value="0"
+              id="seek"
+            /><span id="frame"></span>
+          </div>
+        </section>
+        <section class="panel strip">
+          <div class="row">
+            <h2>Frames</h2>
+            <small id="name" class="push"></small>
+          </div>
+          <div id="frames"></div>
+        </section>
+      </div>
+      <aside>
+        <h1>Sprite sheet to GIF</h1>
+        <small>Drop a PNG, WebP or JPG onto the page.</small>
+        <div class="pair">
+          <label
+            >Columns<input
+              id="cols"
+              type="number"
+              min="1"
+              max="256"
+              value="8" /></label
+          ><label
+            >Rows<input id="rows" type="number" min="1" max="256" value="1"
+          /></label>
+        </div>
+        <div class="pair">
+          <label
+            >First frame<input
+              id="first"
+              type="number"
+              min="1"
+              value="1" /></label
+          ><label
+            >Last frame<input id="last" type="number" min="1" value="8"
+          /></label>
+        </div>
+        <label
+          >Speed <output id="fpsLabel"></output
+          ><input type="range" min="1" max="30" value="10" id="fps"
+        /></label>
+        <label
+          >Playback<select id="order">
+            <option value="forward">Forward</option>
+            <option value="back">Reverse</option>
+            <option value="bounce">Ping-pong</option>
+          </select></label
+        >
+        <label
+          >Export scale<select id="scale">
+            <option value="1">1× · Original</option>
+            <option value="2">2×</option>
+            <option value="4" selected>4×</option>
+            <option value="8">8×</option>
+          </select></label
+        >
+        <button id="save" class="primary">Export GIF</button>
+        <div id="status" role="status"></div>
+      </aside>
+    </div>
+    <footer>
+      SheetLoop / vbqu<span class="push">Offline · no uploads</span>
+    </footer>
+  </main>
+  <script>
+    "use strict";
+    // SheetLoop by vbqu
+    const $ = (id) => document.getElementById(id);
+    const number = (id) => Number($(id).value);
+    function canvas(w, h) {
+      const c = document.createElement("canvas");
+      c.width = w;
+      c.height = h;
+      return c;
+    }
+    let sheet,
+      fw,
+      fh,
+      columns,
+      sequence = [],
+      position = 0,
+      playing = false,
+      previous = 0,
+      valid = false;
+    const original = canvas(48 * 8, 48);
+    function drawDemo() {
+      const g = original.getContext("2d");
+      for (let i = 0; i < 8; i++) {
+        const y = [0, -3, -6, -8, -9, -8, -6, -3][i],
+          x = i * 48;
+        const rect = (a, b, w, h, color) => {
+          g.fillStyle = color;
+          g.fillRect(x + a, b, w, h);
+        };
+        const ink = "#391d43",
+          salmon = "#ff825a",
+          light = "#ffbe77",
+          shade = "#d9505e";
+        rect((13 - y / 2) | 0, 41, 22 + y, 2, "#12101b88");
+        for (const [a, b] of [
+          [6, 13],
+          [39, 25],
+          [35, 6],
+        ]) {
+          const f = (i + a) % 8;
+          if (f < 5) {
+            rect(a, b, 1, 1, "#ffe79d");
+            if (f === 2) {
+              rect(a - 1, b, 3, 1, "#ffe79d");
+              rect(a, b - 1, 1, 3, "#ffe79d");
+            }
+          }
+        }
+        g.save();
+        g.translate(0, y);
+        for (let leg = 0; leg < 4; leg++) {
+          const a = 11 + leg * 7,
+            b = 33 + Math.round(1.7 * Math.sin((i * Math.PI) / 4 + leg * 1.6));
+          rect(a, 29, 6, b - 25, ink);
+          rect(a + 1, 30, 4, b - 27, shade);
+          rect(a + 1, b, 3, 2, salmon);
+        }
+        for (const [a, b, w, h, c] of [
+          [17, 12, 14, 2, ink],
+          [13, 14, 22, 3, ink],
+          [10, 17, 28, 5, ink],
+          [8, 22, 32, 9, ink],
+          [10, 31, 28, 2, ink],
+          [17, 14, 14, 3, light],
+          [14, 16, 20, 5, salmon],
+          [12, 18, 24, 7, salmon],
+          [10, 22, 28, 9, salmon],
+          [11, 29, 26, 2, shade],
+          [16, 16, 8, 2, light],
+          [14, 18, 4, 2, light],
+          [22, 26, 4, 2, ink],
+          [12, 26, 4, 2, "#ffb188"],
+          [32, 26, 4, 2, "#ffb188"],
+        ])
+          rect(a, b, w, h, c);
+        for (const a of [16, 28]) {
+          rect(a, i === 0 ? 24 : 21, 4, i === 0 ? 1 : 5, ink);
+          if (i !== 0) rect(a + 1, 21, 2, 2, "white");
+        }
+        g.restore();
+      }
+    }
+    function toggle(on) {
+      playing = on;
+      previous = performance.now();
+      $("toggle").textContent = on ? "Pause" : "Play";
+    }
+    function paint(g, index, w, h) {
+      g.clearRect(0, 0, w, h);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(
+        sheet,
+        (index % columns) * fw,
+        Math.floor(index / columns) * fh,
+        fw,
+        fh,
+        0,
+        0,
+        w,
+        h,
+      );
+    }
+    function display() {
+      const index = sequence[position];
+      paint($("screen").getContext("2d"), index, fw, fh);
+      $("seek").value = position;
+      $("frame").textContent = index + 1 + " / " + number("rows") * columns;
+      const prev = $("frames").querySelector(".on");
+      if (prev) prev.classList.remove("on");
+      $("frames").children[index]?.classList.add("on");
+    }
+    function sizeCheck() {
+      const scale = number("scale"),
+        w = fw * scale,
+        h = fh * scale;
+      const ok =
+        valid && w <= 2048 && h <= 2048 && w * h * sequence.length <= 16000000;
+      $("save").disabled = !ok;
+      $("status").textContent = ok
+        ? w + " × " + h + " px · " + sequence.length + " frames"
+        : "Lower the scale or shorten the range (16 MP total, 2048 px per side).";
+      return ok;
+    }
+    function setup(grid = false) {
+      const cols = number("cols"),
+        rows = number("rows"),
+        total = cols * rows;
+      valid = false;
+      toggle(false);
+      $("save").disabled = true;
+      $("toggle").disabled = true;
+      $("seek").disabled = true;
+      $("frames").replaceChildren();
+      $("screen").width = 1;
+      $("dims").textContent = "Check grid";
+      $("frame").textContent = "";
+      if (
+        ![cols, rows].every((v) => Number.isInteger(v) && v > 0) ||
+        total > 256 ||
+        sheet.width % cols ||
+        sheet.height % rows
+      ) {
+        $("status").textContent =
+          "Use an evenly divisible grid of up to 256 frames.";
+        return;
+      }
+      columns = cols;
+      fw = sheet.width / cols;
+      fh = sheet.height / rows;
+      if (grid) {
+        $("first").value = 1;
+        $("last").value = total;
+      }
+      const first = number("first"),
+        last = number("last");
+      if (
+        !Number.isInteger(first) ||
+        !Number.isInteger(last) ||
+        first < 1 ||
+        last > total ||
+        last < first
+      ) {
+        $("status").textContent = "Choose a range from 1 to " + total + ".";
+        return;
+      }
+      sequence = Array.from(
+        { length: last - first + 1 },
+        (_, i) => first - 1 + i,
+      );
+      if ($("order").value === "back") sequence.reverse();
+      if ($("order").value === "bounce")
+        sequence.push(...sequence.slice(1, -1).reverse());
+      position = 0;
+      $("screen").width = fw;
+      $("screen").height = fh;
+      $("dims").textContent = fw + " × " + fh + " px";
+      $("seek").max = sequence.length - 1;
+      for (let i = 0; i < total; i++) {
+        const b = document.createElement("button"),
+          factor = Math.min(72 / fw, 72 / fh);
+        const c = canvas(
+          Math.max(1, Math.round(fw * factor)),
+          Math.max(1, Math.round(fh * factor)),
+        );
+        paint(c.getContext("2d"), i, c.width, c.height);
+        b.append(c);
+        b.setAttribute("aria-label", "Frame " + (i + 1));
+        b.disabled = !sequence.includes(i);
+        b.onclick = () => {
+          toggle(false);
+          position = sequence.indexOf(i);
+          display();
+        };
+        $("frames").append(b);
+      }
+      valid = true;
+      $("toggle").disabled = $("seek").disabled = sequence.length < 2;
+      sizeCheck();
+      display();
+      toggle(
+        sequence.length > 1 &&
+          !matchMedia("(prefers-reduced-motion: reduce)").matches,
+      );
+    }
+    function tick(t) {
+      if (valid && playing && t - previous >= 1000 / number("fps")) {
+        previous = t - ((t - previous) % (1000 / number("fps")));
+        position = (position + 1) % sequence.length;
+        display();
+      }
+      requestAnimationFrame(tick);
+    }
+    function load(image, name, cols, scale) {
+      sheet?.close?.();
+      sheet = image;
+      $("name").textContent = name;
+      $("cols").value = cols;
+      $("rows").value = 1;
+      $("order").value = "forward";
+      $("scale").value = scale;
+      setup(true);
+    }
+    async function openFile(file) {
+      if (!file) return;
+      try {
+        if (
+          !["image/png", "image/webp", "image/jpeg"].includes(file.type) ||
+          file.size > 32000000
+        )
+          throw Error();
+        const bitmap = await createImageBitmap(file);
+        if (
+          bitmap.width * bitmap.height > 32000000 ||
+          bitmap.width > 16384 ||
+          bitmap.height > 16384
+        ) {
+          bitmap.close();
+          throw Error();
+        }
+        const n = bitmap.width / bitmap.height;
+        load(bitmap, file.name, Number.isInteger(n) && n <= 256 ? n : 1, 1);
+      } catch {
+        $("status").textContent =
+          "Could not load. Use a valid PNG, JPEG or WebP under 32 MB and 32 MP.";
+      }
+    }
+    // Each GIF frame owns its palette. Reserve index zero for transparency.
+    function indexed(pixels) {
+      let overflow = false;
+      const colors = new Map(),
+        table = new Uint8Array(768),
+        ids = new Uint8Array(pixels.length / 4);
+      for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] < 128) continue;
+        const key = pixels[i] * 65536 + pixels[i + 1] * 256 + pixels[i + 2];
+        if (!colors.has(key)) {
+          if (colors.size === 255) {
+            overflow = true;
+            break;
+          }
+          const id = colors.size + 1;
+          colors.set(key, id);
+          table.set(pixels.subarray(i, i + 3), 3 * id);
+        }
+        ids[i / 4] = colors.get(key);
+      }
+      // Re-index high-color frames with a 6 × 7 × 6 RGB cube.
+      if (overflow) {
+        for (let i = 0; i < pixels.length; i += 4) {
+          if (pixels[i + 3] < 128) continue;
+          const r = Math.round(pixels[i] / 51),
+            g = Math.round(pixels[i + 1] / 42.5),
+            b = Math.round(pixels[i + 2] / 51);
+          const id = 1 + r * 42 + g * 6 + b;
+          ids[i / 4] = id;
+          table.set([r * 51, Math.round(g * 42.5), b * 51], id * 3);
+        }
+      }
+      return { table, ids };
+    }
+    // Reset the LZW dictionary before a tenth bit is needed.
+    function lzw(ids) {
+      const data = [];
+      let bits = 0,
+        buffer = 0;
+      function put(code) {
+        buffer |= code << bits;
+        bits += 9;
+        while (bits >= 8) {
+          data.push(buffer & 255);
+          buffer >>>= 8;
+          bits -= 8;
+        }
+      }
+      const dict = new Map();
+      let word = ids[0];
+      put(256);
+      for (let i = 1; i < ids.length; i++) {
+        const byte = ids[i],
+          key = word * 256 + byte;
+        if (dict.has(key)) {
+          word = dict.get(key);
+          continue;
+        }
+        put(word);
+        dict.set(key, 258 + dict.size);
+        word = byte;
+        if (dict.size === 250) {
+          put(256);
+          dict.clear();
+        }
+      }
+      put(word);
+      put(257);
+      if (bits) data.push(buffer & 255);
+      const result = new Uint8Array(
+        data.length + Math.ceil(data.length / 255) + 1,
+      );
+      let at = 0;
+      for (let i = 0; i < data.length; i += 255) {
+        const block = data.slice(i, i + 255);
+        result[at++] = block.length;
+        result.set(block, at);
+        at += block.length;
+      }
+      return result;
+    }
+    function gif() {
+      const s = number("scale"),
+        w = fw * s,
+        h = fh * s,
+        g = canvas(w, h).getContext("2d", { willReadFrequently: true });
+      const parts = [],
+        add = (...values) => parts.push(Uint8Array.from(values));
+      const word = (n) => [n & 255, n >> 8];
+      parts.push("GIF89a");
+      add(...word(w), ...word(h), 0xf0, 0, 0, 0, 0, 0, 255, 255, 255);
+      add(33, 255, 11);
+      parts.push("NETSCAPE2.0");
+      add(3, 1, 0, 0, 0);
+      const interval = 100 / number("fps");
+      sequence.forEach((frame, i) => {
+        paint(g, frame, w, h);
+        const { table, ids } = indexed(g.getImageData(0, 0, w, h).data);
+        const delay = Math.round((i + 1) * interval) - Math.round(i * interval);
+        add(
+          33,
+          249,
+          4,
+          9,
+          ...word(delay),
+          0,
+          0,
+          44,
+          0,
+          0,
+          0,
+          0,
+          ...word(w),
+          ...word(h),
+          135,
+        );
+        parts.push(table);
+        add(8);
+        parts.push(lzw(ids));
+      });
+      add(59);
+      return new Blob(parts, { type: "image/gif" });
+    }
+    $("save").onclick = () => {
+      if (!valid || !sizeCheck()) return;
+      try {
+        const blob = gif(),
+          link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "SheetLoop.gif";
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        $("status").textContent =
+          "Exported · " + Math.ceil(blob.size / 1024) + " KiB";
+      } catch {
+        $("status").textContent = "Export failed. Try a smaller scale.";
+      }
+    };
+    $("open").onclick = () => $("file").click();
+    $("file").onchange = (e) => {
+      openFile(e.target.files[0]);
+      e.target.value = "";
+    };
+    window.ondragover = (e) => {
+      e.preventDefault();
+      document.body.classList.add("over");
+    };
+    window.ondragleave = () => document.body.classList.remove("over");
+    window.ondrop = (e) => {
+      e.preventDefault();
+      window.ondragleave();
+      openFile(e.dataTransfer.files[0]);
+    };
+    for (const id of ["cols", "rows", "first", "last", "order"])
+      $(id).oninput = () => setup(["cols", "rows"].includes(id));
+    $("scale").onchange = () => {
+      if (valid) sizeCheck();
+    };
+    $("fps").oninput = () =>
+      ($("fpsLabel").textContent = number("fps") + " fps");
+    $("toggle").onclick = () => toggle(!playing);
+    $("seek").oninput = () => {
+      toggle(false);
+      position = number("seek");
+      display();
+    };
+    $("demo").onclick = () => load(original, "Ember · demo", 8, 4);
+    drawDemo();
+    $("fps").oninput();
+    $("demo").click();
+    requestAnimationFrame(tick);
+  </script>
+</html>
