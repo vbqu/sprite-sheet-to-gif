@@ -1,10 +1,10 @@
-# SheetLoop
+# Sprite Sheet to GIF · SheetLoop
 
 **Turn a sprite sheet into a looping GIF.** One HTML file by [vbqu](https://github.com/vbqu).
 
 ![Ember, an original eight-frame jumping sprite exported by SheetLoop](Ember.gif)
 
-[Download SheetLoop and source](https://github.com/vbqu/SheetLoop/archive/refs/heads/main.zip) · [MIT license](LICENSE)
+[Download SheetLoop and source](https://github.com/vbqu/sprite-sheet-to-gif/archive/refs/heads/main.zip) · [MIT license](LICENSE)
 
 ## Try it in 30 seconds
 
